@@ -4,8 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
-     url: 'https://sunidtkmlegfkbqtykzi.supabase.co',
+    url: 'https://sunidtkmlegfkbqtykzi.supabase.co',
     publishableKey: 'sb_publishable_xuFS0WGEtw5DM3vyVobVGg_mfBNmk51',
+
   );
   runApp(const OmaylinApp());
 }
@@ -25,8 +26,8 @@ class OmaylinApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.pink),
         useMaterial3: true,
         scaffoldBackgroundColor: Colors.pink.shade50,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.pink,
+        appBarTheme: AppBarTheme(
+          backgroundColor: Colors.pink.shade400,
           foregroundColor: Colors.white,
         ),
         cardTheme: const CardThemeData(
@@ -50,7 +51,7 @@ class ProductosPage extends StatefulWidget {
 class _ProductosPageState extends State<ProductosPage> {
   List<Map<String, dynamic>> productos = [];
   bool cargando = true;
- 
+  String busqueda = '';
 
   @override
   void initState() {
@@ -201,7 +202,7 @@ class _ProductosPageState extends State<ProductosPage> {
   // Emoji según el nombre del producto
   String emojiDe(String nombre) {
     final t = nombre.toLowerCase();
-    if (t.contains('labial')) return '💄';
+    if (t.contains('labial') || t.contains('brillo')) return '💄';
     if (t.contains('esmalte')) return '💅';
     if (t.contains('perfume')) return '🌸';
     if (t.contains('crema')) return '🧴';
@@ -209,81 +210,110 @@ class _ProductosPageState extends State<ProductosPage> {
     return '✨';
   }
 
-  // Tarjeta de cada producto
-  Widget tarjeta(Map<String, dynamic> p) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            height: 90,
-            color: Colors.pink.shade100,
-            child: Stack(children: [
-              Positioned(
-                left: 8,
-                top: 8,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text('#${p['id']}',
-                      style: const TextStyle(
-                          color: Colors.pink,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12)),
+  // Lista filtrada por el buscador
+  List<Map<String, dynamic>> get filtrados => productos
+      .where((p) => p['nombre']
+          .toString()
+          .toLowerCase()
+          .contains(busqueda.toLowerCase()))
+      .toList();
+
+  // Encabezado de la tabla
+  Widget encabezado() {
+    final estilo = TextStyle(
+        fontWeight: FontWeight.bold,
+        fontSize: 13,
+        color: Colors.pink.shade900);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.pink.shade100,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(children: [
+        SizedBox(width: 28, child: Text('ID', style: estilo)),
+        Expanded(child: Text('Producto', style: estilo)),
+        SizedBox(width: 70, child: Text('Precio', style: estilo)),
+        SizedBox(
+          width: 44,
+          child: Text('Pzas', style: estilo, textAlign: TextAlign.center),
+        ),
+        SizedBox(
+          width: 84,
+          child: Text('Acciones', style: estilo, textAlign: TextAlign.center),
+        ),
+      ]),
+    );
+  }
+
+  // Fila de cada producto (tabla pequeña)
+  Widget fila(Map<String, dynamic> p) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.pink.shade100),
+      ),
+      child: Row(children: [
+        SizedBox(
+          width: 28,
+          child: Text('${p['id']}',
+              style: TextStyle(
+                  color: Colors.pink.shade400,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14)),
+        ),
+        Expanded(
+          child: Text('${emojiDe(p['nombre'])} ${p['nombre']}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  color: Color(0xFF4A2B35))),
+        ),
+        SizedBox(
+          width: 70,
+          child: Text('\$${(p['precio'] as num).toStringAsFixed(2)}',
+              style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: Colors.pink.shade700)),
+        ),
+        SizedBox(
+          width: 44,
+          child: Text('${p['existencia']}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, color: Color(0xFF4A2B35))),
+        ),
+        SizedBox(
+          width: 84,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => formulario(producto: p),
+                child: Padding(
+                  padding: const EdgeInsets.all(7),
+                  child: Icon(Icons.edit, size: 21, color: Colors.blue.shade400),
                 ),
               ),
-              Center(
-                child: Text(emojiDe(p['nombre']),
-                    style: const TextStyle(fontSize: 44)),
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => eliminar(p),
+                child: Padding(
+                  padding: const EdgeInsets.all(7),
+                  child: Icon(Icons.delete, size: 21, color: Colors.red.shade300),
+                ),
               ),
-            ]),
+            ],
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(p['nombre'],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 15)),
-                  const SizedBox(height: 4),
-                  Text('\$${(p['precio'] as num).toStringAsFixed(2)}',
-                      style: const TextStyle(
-                          color: Colors.pink,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold)),
-                  Text('${p['existencia']} piezas',
-                      style: TextStyle(color: Colors.grey.shade700)),
-                  const Spacer(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton.outlined(
-                        tooltip: 'Editar',
-                        icon: const Icon(Icons.edit, size: 20),
-                        onPressed: () => formulario(producto: p),
-                      ),
-                      IconButton.filledTonal(
-                        tooltip: 'Eliminar',
-                        icon: const Icon(Icons.delete_outline, size: 22),
-                        onPressed: () => eliminar(p),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ]),
     );
   }
 
@@ -291,7 +321,7 @@ class _ProductosPageState extends State<ProductosPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('OMAYLIN ·Inventario' ),
+        title: const Text('OMAYLIN · Inventario'),
         actions: [
           IconButton(
             tooltip: 'Actualizar',
@@ -300,33 +330,78 @@ class _ProductosPageState extends State<ProductosPage> {
           ),
         ],
       ),
-      body: cargando
-          ? const Center(child: CircularProgressIndicator())
-          : productos.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.inventory_2_outlined,
-                          size: 80, color: Colors.pink.shade200),
-                      const SizedBox(height: 12),
-                      const Text('No hay productos registrados',
-                          style: TextStyle(fontSize: 16)),
-                    ],
-                  ),
-                )
-              : GridView.builder(
-                  padding: const EdgeInsets.all(12),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.68,
-                  ),
-                  itemCount: productos.length,
-                  itemBuilder: (context, i) => tarjeta(productos[i]),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text(
+              'Inventario de productos',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.pink.shade700,
+              ),
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+            child: Text(
+              'Precio por pieza y piezas en existencia',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            child: TextField(
+              onChanged: (v) => setState(() => busqueda = v),
+              decoration: InputDecoration(
+                hintText: 'Buscar producto...',
+                prefixIcon: Icon(Icons.search, color: Colors.pink.shade300),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide(color: Colors.pink.shade100),
                 ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide(color: Colors.pink.shade300),
+                ),
+              ),
+            ),
+          ),
+          encabezado(),
+          Expanded(
+            child: cargando
+                ? const Center(child: CircularProgressIndicator())
+                : filtrados.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.inventory_2_outlined,
+                                size: 80, color: Colors.pink.shade200),
+                            const SizedBox(height: 12),
+                            Text(productos.isEmpty
+                                ? 'No hay productos registrados'
+                                : 'Sin resultados'),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 90),
+                        itemCount: filtrados.length,
+                        itemBuilder: (context, i) => fila(filtrados[i]),
+                      ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: Colors.pink.shade300,
+        foregroundColor: Colors.white,
         onPressed: () => formulario(),
         icon: const Icon(Icons.add),
         label: const Text('Nuevo producto'),
